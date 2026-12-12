@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="%%CSP%%">
+<meta name="theme-color" content="#26324a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='12' fill='%235242c4'/%3E%3Cpath d='M6 28h9v-9h10v-8h9' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<title>스케일노트 · Kubernetes 자동 확장 비교</title>
+<style>%%CSS%%</style>
+</head>
+<body>
+<a class="skip" href="#results">비교 결과로</a>
+<header class="bar">
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 38 38" aria-hidden="true" width="38" height="38"><rect width="38" height="38" rx="11" fill="#5142c4"/><path d="M6 28H14V19H24V10H32" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/><circle cx="10" cy="11" r="3" fill="#ffcb8e"/></svg>
+      <b>스케일노트</b><span>HPA 비교</span>
+    </div>
+    <div class="buttons">
+      <button id="explain" class="soft"><i data-icon="help"></i>계산 기준</button>
+      <button id="open"><i data-icon="upload"></i>가져오기</button>
+      <button id="export" class="primary" data-output><i data-icon="save"></i>결과 저장</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>정책 비교를 실행하려면 JavaScript를 허용하세요.</noscript>
+  <div class="intro">
+    <div><h1>자동 확장 정책 비교</h1><p>같은 CPU 수요에서 두 정책이 복제본을 어떻게 늘리고 줄이는지 확인하세요.</p></div>
+    <div class="local"><i data-icon="local"></i>이 기기에서만 계산</div>
+  </div>
+  <div class="source pane">
+    <label for="trace" class="source-title"><i data-icon="activity"></i>수요 시나리오</label>
+    <select id="trace" aria-describedby="meta"></select>
+    <div id="meta" class="meta"></div>
+    <label for="delay">준비 시간</label>
+    <select id="delay"></select>
+    <button class="soft" id="sample"><i data-icon="download"></i>수요 CSV</button>
+  </div>
+  <div class="layout">
+    <button id="toggleSettings" aria-expanded="true" aria-controls="editor">정책 설정 접기</button>
+    <aside id="editor" class="pane controls" aria-label="정책 바꾸기">
+      <div class="setting-head">
+        <h2>정책 설정</h2>
+        <div class="buttons"><button id="undo" class="soft tiny" hidden>되돌리기</button><button class="soft tiny" id="reset"><i data-icon="reset"></i>기본값</button></div>
+      </div>
+      <div class="policy-table">
+        <div class="field-head"><span>항목</span><b class="chip a">A 기준안</b><b class="chip b">B 비교안</b></div>
+        <div id="fields"></div>
+      </div>
+      <div id="invalid" role="alert"></div>
+      <div class="buttons twin">
+        <button id="copy" data-output>A를 B로</button>
+        <button id="swap" data-output><i data-icon="swap"></i>서로 바꾸기</button>
+      </div>
+      <div class="find">
+        <h3><i data-icon="spark"></i>요청량 줄이기</h3>
+        <p>비교안 B의 최소 복제본, 목표 활용률과 안정화 시간을 바꿔 봅니다.</p>
+        <label for="budget">허용할 부족 시간<select id="budget"></select></label>
+        <button id="find" data-output>후보 비교하기<i data-icon="next"></i></button>
+      </div>
+      <p class="hint">CPU 1,000m는 1코어입니다. A의 기본 상한 200m는 이 실험을 위한 가정입니다.</p>
+    </aside>
+    <section id="results" tabindex="-1" aria-label="비교 결과">
+      <div id="message" class="message" role="status"></div>
+      <div id="cards" class="cards"></div>
+      <div class="chart pane">
+        <div class="chart-top">
+          <h2 id="chart-title">복제본 변화</h2>
+          <div class="tabs" aria-label="그래프 전환">
+            <button data-mode="replicas" aria-pressed="true">복제본</button>
+            <button data-mode="capacity" aria-pressed="false">수요와 상한</button>
+            <button data-mode="request" aria-pressed="false">CPU 요청</button>
+          </div>
+        </div>
+        <div id="legend" class="legend"></div>
+        <div id="chart"></div>
+        <div class="scrub">
+          <button class="square" id="earlier" aria-label="15초 이전"><i data-icon="prev"></i></button>
+          <input id="instant" type="range" min="0" max="119" value="38" aria-label="비교 시점">
+          <button class="square" id="later" aria-label="15초 이후"><i data-icon="next"></i></button>
+          <output id="clock" for="instant"></output>
+        </div>
+        <div id="point"></div>
+        <p id="chart-note" class="hint"></p>
+      </div>
+      <section class="pane details">
+        <div class="setting-head">
+          <h2>시점별 변화</h2>
+          <label class="toggle"><input id="changes" type="checkbox" checked>변경·부족 시점만</label>
+        </div>
+        <p class="hint">시점을 선택하면 위 그래프에서 복제본 수와 CPU 상한을 확인할 수 있습니다.</p>
+        <div id="table" tabindex="0" role="region" aria-label="시점별 변화 표"></div>
+        <div class="pagebar">
+          <span id="pages"></span>
+          <div class="buttons"><button class="square" id="previous" aria-label="이전 목록"><i data-icon="prev"></i></button><button class="square" id="next" aria-label="다음 목록"><i data-icon="next"></i></button></div>
+        </div>
+      </section>
+      <section class="pane print-only" id="print-summary"></section>
+    </section>
+  <div id="empty" hidden><i data-icon="help"></i><h2>정책 값을 확인하세요</h2><p>유효한 값을 입력하면 바로 다시 계산합니다.</p></div>
+  </div>
+  <footer>스케일노트 1.0 <span>·</span> 15초 간격의 단순화된 HPA 모델 <span>·</span> 실제 클러스터에 연결하지 않습니다.</footer>
+</main>
+<dialog id="dialog" aria-labelledby="title">
+  <div class="setting-head"><h2 id="title"></h2><button class="square soft" id="close" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <div id="contents"></div>
+  <p id="issue" role="alert" tabindex="-1"></p>
+</dialog>
+<div id="status" role="status" hidden></div>
+<script type="module">%%JS%%</script>
+</body>
+</html>

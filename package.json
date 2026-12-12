@@ -1,0 +1,12 @@
+{
+ "name":"scale-note",
+ "private":true,
+ "version":"1.0.0",
+ "type":"module",
+ "scripts":{
+  "test":"node --test tests/engine.test.mjs",
+  "browser":"node tests/browser.cjs",
+  "manifests":"node cli.mjs manifests"
+ },
+ "devDependencies":{"playwright":"1.66.0"}
+}

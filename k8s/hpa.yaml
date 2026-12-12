@@ -1,18 +1,42 @@
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
 metadata:
-  name: fastapi-hpa
+  name: "scale-note"
+  labels:
+    app.kubernetes.io/name: "scale-note"
 spec:
   scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: fastapi-deployment
-  minReplicas: 1
-  maxReplicas: 5
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "scale-note"
+  minReplicas: 2
+  maxReplicas: 10
   metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 50
+    -
+      type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 65
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      selectPolicy: "Max"
+      policies:
+        -
+          type: "Pods"
+          value: 4
+          periodSeconds: 15
+        -
+          type: "Percent"
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 90
+      selectPolicy: "Max"
+      policies:
+        -
+          type: "Pods"
+          value: 2
+          periodSeconds: 15

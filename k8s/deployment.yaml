@@ -1,22 +1,63 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
-  name: fastapi-deployment
+  name: "scale-note"
+  labels:
+    app.kubernetes.io/name: "scale-note"
 spec:
-  replicas: 1
+  revisionHistoryLimit: 3
   selector:
     matchLabels:
-      app: fastapi
+      app.kubernetes.io/name: "scale-note"
   template:
     metadata:
       labels:
-        app: fastapi
+        app.kubernetes.io/name: "scale-note"
     spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
       containers:
-      - name: fastapi-container
-        image: tiangolo/uvicorn-gunicorn-fastapi:python3.9
-        ports:
-        - containerPort: 80
-        resources:
-          requests:
-            cpu: 100m
+        -
+          name: "scale-note"
+          image: "scale-note:1.0.0"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          ports:
+            -
+              name: "http"
+              containerPort: 8080
+              protocol: "TCP"
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "http"
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
