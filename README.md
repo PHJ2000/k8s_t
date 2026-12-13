@@ -2,6 +2,10 @@
 
 Kubernetes 자동 확장 정책 두 개를 같은 CPU 수요로 비교합니다. 운영 환경에 부하를 보내거나 클러스터에 접속할 필요가 없습니다. 가상의 점심 피크, 이벤트 급등, 주기적 작업과 일정 수요를 살펴보고 15초 간격의 자체 수요를 가져오세요.
 
+**[설치 없이 스케일노트 열기 · ScaleNote.html](portable/ScaleNote.html)** · 75 KiB
+
+GitHub 파일 화면에서 **Download raw file**을 눌러 저장하고 브라우저로 여세요. 예제를 직접 바꾸고 정책 두 개를 비교하세요. 실제 클러스터와 통신하지 않습니다. [SHA-256](portable/SHA256SUMS.txt)으로 파일을 확인할 수 있습니다.
+
 ## 실행과 첫 비교
 
 배포 파일 `ScaleNote.html`을 브라우저에서 열면 설치 없이 실행됩니다. 소스에서 같은 파일을 만들려면 Python 3.11 이상에서 다음 명령을 한 번 실행하세요. 표준 라이브러리만 사용합니다.
@@ -82,10 +86,18 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 npm test
 npm ci
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run browser
+ENGINE=firefox npm run browser
+ENGINE=webkit npm run browser
 ```
 
 브라우저 검사 전에 `python -m app.bundle`을 실행하세요. 설치된 Chrome에서는 `PLAYWRIGHT_CHANNEL=chrome npm run browser`, 실행 중인 웹 버전에는 `SCALENOTE_URL=http://127.0.0.1:8080/ npm run browser`를 사용합니다.
 
 1.0 검증에서는 JavaScript 계산과 CSV, 명령줄, 120개 임의 시나리오 28,800시점 대조, Python 호스트와 YAML 재해석을 검사했습니다. 명세는 별도 Kubernetes 1.37 API 서버에서 엄격한 사전 검증을 통과했습니다. 실제 HPA 컨트롤러를 운영 환경에서 실행한 실험과는 구분하세요.
+
+## 단일 파일 확인
+
+`portable` 폴더에서 `sha256sum -c SHA256SUMS.txt`를 실행합니다. macOS에서는 `shasum -a 256 -c SHA256SUMS.txt`를 사용할 수 있습니다. Windows PowerShell에서는 `Get-FileHash .\ScaleNote.html -Algorithm SHA256`의 결과를 대조하세요.
+
+소스를 바꿨다면 위의 개발 환경을 준비한 뒤 저장소 루트에서 `python3 -m app.bundle`로 다시 만드세요. 새 `dist/ScaleNote.html`을 점검한 다음 배포용 파일과 체크섬을 함께 갱신합니다.

@@ -1,4 +1,7 @@
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
+const engineName = process.env.ENGINE || "chromium";
+const browserType = [chromium, firefox, webkit].find((b) => b.name() === engineName);
+if (!browserType) throw Error("ENGINE must be chromium, firefox or webkit");
 const { join, resolve } = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { tmpdir } = require("node:os");
@@ -154,8 +157,8 @@ async function main() {
     throw Error("로컬 서버 주소가 필요합니다.");
   const engine = await import("../app/web/engine.js");
   const temp = await mkdtemp(join(tmpdir(), "sn-browser-"));
-  const browser = await chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  const browser = await browserType.launch({
+    channel: engineName === "chromium" ? process.env.PLAYWRIGHT_CHANNEL : undefined,
   });
   try {
     for (const w of [1376, 390, 320])

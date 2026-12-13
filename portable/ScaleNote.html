@@ -1,0 +1,3040 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'sha256-DI2GWfikkYOIMXV2UTcUnWu8IYW2HfoshwKTxBzS7N4='; style-src 'sha256-7Jd85NP/xLwaSP0PpbcNp5p9xmlMkCHAcJBq1NBv8q0='; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#26324a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='12' fill='%235242c4'/%3E%3Cpath d='M6 28h9v-9h10v-8h9' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<title>스케일노트 · Kubernetes 자동 확장 비교</title>
+<style>:root {
+  --fg: #1b2640;
+  --gray: #56627a;
+  --line: #dfe4ed;
+  --bg: #f5f7fb;
+  --a: #1863aa;
+  --a-soft: #e9f3ff;
+  --b: #5642c0;
+  --b-soft: #f0edff;
+  --ok: #066956;
+  --bad: #a33e16;
+  --warm: #fff2e9;
+  --mono: ui-monospace, "Liberation Mono", monospace;
+  font:
+    15px/1.5 Pretendard,
+    "Noto Sans KR",
+    system-ui,
+    sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.018em;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  min-width: 0;
+}
+button,
+select,
+input:not([type="range"], [type="checkbox"]) {
+  border: 1px solid #cbd4e2;
+  background: white;
+  border-radius: 9px;
+  min-height: 39px;
+  padding: 8px 12px;
+}
+input,
+select {
+  accent-color: var(--b);
+}
+button,
+select {
+  cursor: pointer;
+  font-size: 14px;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 620;
+  transition: background 0.15s;
+}
+button:hover:not(:disabled) {
+  background: #f3f5fb;
+  border-color: #a9b3d2;
+}
+button.primary {
+  background: var(--b);
+  color: white;
+  border-color: var(--b);
+}
+button.primary:hover:not(:disabled) {
+  background: #4431a8;
+}
+button.soft {
+  color: #4f5970;
+  border-color: transparent;
+  background: transparent;
+}
+button.soft:hover:not(:disabled) {
+  border-color: transparent;
+  background: #eef1f8;
+}
+button.tiny {
+  padding: 5px 7px;
+  font-size: 13px;
+  min-height: 32px;
+}
+button.square {
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+svg {
+  display: block;
+  flex: none;
+}
+.ico {
+  width: 17px;
+  height: 17px;
+}
+input[aria-invalid="true"] {
+  background: #fff6f4;
+  border-color: #c05028;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid #3857c1;
+  outline-offset: 3px;
+}
+h1 {
+  font-size: 30px;
+  line-height: 1.34;
+  font-weight: 780;
+  letter-spacing: -0.048em;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+  font-weight: 710;
+}
+h3 {
+  font-size: 15px;
+  font-weight: 705;
+  letter-spacing: -0.025em;
+}
+code {
+  font: 13px var(--mono);
+  overflow-wrap: anywhere;
+}
+.skip {
+  position: absolute;
+  top: -100px;
+}
+.skip:focus {
+  top: 10px;
+  left: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 8px;
+  z-index: 5;
+}
+.wrap {
+  width: min(1390px, 94%);
+  margin: auto;
+}
+.bar {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.top,
+.brand,
+.buttons,
+.intro,
+.local,
+.source,
+.source-title,
+.setting-head,
+.find h3,
+.find label,
+.chart-top,
+.legend,
+.legend-item,
+.scrub,
+.pagebar,
+.toggle,
+.point-head,
+.point-line,
+.point-role,
+.file-option,
+.choice,
+.statusline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top,
+.intro,
+.setting-head,
+.find label,
+.chart-top,
+.pagebar,
+.point-head,
+.point-line,
+.choice,
+.statusline {
+  justify-content: space-between;
+}
+.top {
+  min-height: 73px;
+}
+.brand b {
+  font-size: 21px;
+  font-weight: 805;
+  letter-spacing: -0.055em;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  margin-left: 5px;
+  padding-left: 16px;
+  color: var(--gray);
+  font-weight: 560;
+  font-size: 14px;
+}
+.intro {
+  margin: 29px 0 21px;
+  align-items: end;
+}
+.intro p {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--gray);
+  word-break: keep-all;
+}
+.local {
+  gap: 6px;
+  color: #4b6372;
+  font-size: 13px;
+  font-weight: 550;
+}
+.local .ico {
+  color: var(--ok);
+  width: 16px;
+  height: 16px;
+}
+.pane,
+.card,
+#empty {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 2px 5px #263b6003;
+  min-width: 0;
+}
+.source {
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+.source label {
+  font-size: 14px;
+  font-weight: 620;
+}
+.source-title {
+  gap: 8px;
+}
+.source-title .ico {
+  color: var(--b);
+  width: 20px;
+  height: 20px;
+}
+.source select {
+  font-weight: 570;
+  max-width: 225px;
+}
+#trace {
+  min-width: 162px;
+}
+.meta,
+.hint,
+.minor,
+.pagebar,
+.toggle {
+  font-size: 13px;
+  color: var(--gray);
+}
+.meta {
+  margin-right: auto;
+}
+.hint {
+  word-break: keep-all;
+  line-height: 1.62;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 328px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.controls {
+  padding: 20px;
+}
+.field-head,
+.field {
+  display: grid;
+  grid-template-columns: 1.24fr 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.field-head {
+  margin: 16px 0 9px;
+  font-size: 13px;
+  color: var(--gray);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 660;
+  color: var(--ink);
+  background: var(--tint);
+}
+.a {
+  --ink: var(--a);
+  --tint: var(--a-soft);
+}
+.b {
+  --ink: var(--b);
+  --tint: var(--b-soft);
+}
+.field {
+  margin: 8px 0;
+  font-size: 14px;
+  font-weight: 570;
+}
+.field > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+}
+.field .suffix {
+  font-size: 11px;
+  font-weight: 510;
+  color: var(--gray);
+}
+.field input[type="number"] {
+  width: 100%;
+  padding: 8px 5px;
+  text-align: center;
+  min-height: 39px;
+  font-weight: 570;
+  appearance: textfield;
+  color: var(--ink);
+  border-color: #cdd6e3;
+  letter-spacing: 0;
+}
+.field input[aria-invalid="true"] {
+  border-color: #c05028;
+}
+.field input:hover {
+  border-color: var(--ink);
+}
+.field input::-webkit-inner-spin-button,
+.field input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.twin {
+  margin: 16px 0 20px;
+  gap: 8px;
+}
+.twin button {
+  flex: 1;
+  font-size: 13px;
+  padding: 8px;
+}
+.find {
+  background: #f4f2ff;
+  border: 1px solid #e8e3fe;
+  padding: 15px;
+  border-radius: 13px;
+  margin: 10px 0 15px;
+}
+.find h3 {
+  color: #392886;
+  gap: 7px;
+}
+.find p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #544e73;
+  word-break: keep-all;
+  margin: 8px 0 12px;
+}
+.find label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.find select {
+  max-width: 44%;
+  font-size: 13px;
+  min-height: 33px;
+  padding: 4px;
+}
+.find button {
+  margin-top: 12px;
+  width: 100%;
+  color: #4a35ac;
+  border-color: #c9c0f1;
+}
+#results {
+  display: grid;
+  gap: 16px;
+  outline-offset: 5px;
+}
+.message {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+  font-weight: 525;
+  padding: 13px 17px;
+  border-radius: 12px;
+  color: #32405b;
+  background: #e9edf8;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.message strong {
+  color: #382b93;
+}
+.message .ico {
+  color: #4940a0;
+  width: 20px;
+  height: 20px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.card {
+  padding: 17px;
+}
+.card h3 {
+  color: var(--gray);
+  font-size: 14px;
+}
+.card .value {
+  font-weight: 735;
+  font-size: 26px;
+  letter-spacing: -0.042em;
+  line-height: 1.4;
+  margin: 8px 0 6px;
+}
+.card .value small {
+  font-size: 13px;
+  margin-left: 5px;
+  letter-spacing: -0.015em;
+}
+.card .baseline,
+.delta {
+  font-size: 13px;
+  font-weight: 525;
+  color: var(--gray);
+}
+.card .baseline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.card .baseline span:first-child {
+  color: var(--a);
+  font-weight: 620;
+}
+.card .value {
+  color: var(--b);
+}
+.delta {
+  font-size: 12px;
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #f0f3f8;
+}
+.positive {
+  color: var(--ok);
+  background: #e6f6ef;
+}
+.negative {
+  color: var(--bad);
+  background: var(--warm);
+}
+.chart,
+.details {
+  padding: 19px 22px;
+}
+.chart-top {
+  gap: 15px;
+}
+.tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #eff2f7;
+}
+.tabs button {
+  min-height: 31px;
+  font-size: 13px;
+  padding: 6px 11px;
+  color: var(--gray);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
+}
+.tabs [aria-pressed="true"] {
+  background: white;
+  color: #263455;
+  box-shadow: 0 1px 4px #2134661c;
+}
+.legend {
+  font-size: 13px;
+  margin: 16px 0 4px;
+  gap: 16px;
+  color: var(--gray);
+  flex-wrap: wrap;
+}
+.legend-item {
+  gap: 7px;
+}
+.swatch {
+  display: block;
+  background: var(--ink);
+  width: 19px;
+  height: 3px;
+  border-radius: 6px;
+}
+.swatch.a {
+  background: repeating-linear-gradient(
+    to right,
+    var(--a) 0 6px,
+    transparent 6px 9px
+  );
+}
+.swatch.demand {
+  background: #536173;
+}
+.swatch.short {
+  height: 10px;
+  border: 1px solid #e8b58c;
+  background: #ffecd9;
+  border-radius: 2px;
+  width: 13px;
+}
+#chart {
+  margin: 8px -6px 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+#chart svg {
+  display: block;
+  width: 100%;
+  height: 245px;
+  overflow: visible;
+}
+#chart text {
+  font: 12px var(--mono);
+  fill: var(--gray);
+}
+.grid {
+  stroke: #e2e7f0;
+  stroke-width: 1;
+}
+.line {
+  stroke-width: 2.7;
+  fill: none;
+  stroke-linejoin: round;
+  stroke: var(--ink);
+}
+.line.a {
+  stroke-width: 2.4;
+  stroke-dasharray: 6 3;
+}
+.line.traffic {
+  stroke: #5f7084;
+  stroke-width: 1.8;
+}
+.cursor {
+  stroke: #606780;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+}
+.scrub {
+  margin: 4px 0 12px;
+  gap: 9px;
+}
+.scrub input {
+  flex: 1;
+  cursor: ew-resize;
+  min-height: 30px;
+}
+.scrub button {
+  flex-shrink: 0;
+}
+.scrub output {
+  font: 600 13px var(--mono);
+  color: var(--fg);
+  min-width: 64px;
+  text-align: center;
+  background: #f1f3f8;
+  padding: 7px 8px;
+  border-radius: 7px;
+}
+#point {
+  background: #f8f9fc;
+  padding: 13px 15px;
+  border-radius: 12px;
+}
+.point-head {
+  font-size: 13px;
+  color: var(--gray);
+  padding: 0 0 9px;
+  border-bottom: 1px solid #e5eaf0;
+}
+.point-head b {
+  color: var(--fg);
+  font-size: 14px;
+}
+.point-line {
+  display: grid;
+  grid-template-columns: 0.65fr 1fr 1fr 1fr 1.15fr;
+  margin-top: 10px;
+  gap: 10px;
+  font-size: 13px;
+  align-items: center;
+}
+.point-role {
+  gap: 6px;
+  color: var(--ink);
+  font-weight: 665;
+}
+.point-line small {
+  display: block;
+  font-weight: 500;
+  color: var(--gray);
+  font-size: 12px;
+}
+.point-line b {
+  font-size: 14px;
+}
+.point-line .flag {
+  justify-self: end;
+  text-align: center;
+  color: var(--ink);
+  font-weight: 620;
+}
+.point-line .flag.warn {
+  color: var(--bad);
+}
+#chart-note {
+  margin-top: 13px;
+}
+.details .hint {
+  margin: 6px 0 13px;
+}
+.toggle {
+  gap: 7px;
+  cursor: pointer;
+}
+.toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+#table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-width: 100%;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+}
+th,
+td {
+  border-bottom: 1px solid #e5e9f0;
+  padding: 10px;
+}
+td button {
+  font: 600 13px var(--mono);
+  min-height: 32px;
+  padding: 6px 9px;
+  color: #3c4191;
+}
+tr:last-child td {
+  border: none;
+}
+th {
+  background: #f6f8fb;
+  color: #46566a;
+  font-weight: 635;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+td.a,
+td.b {
+  color: var(--ink);
+  font-weight: 560;
+}
+td.warn {
+  color: var(--bad);
+  background: #fff6ee;
+}
+td.blank {
+  text-align: center !important;
+  font-size: 14px;
+  padding: 30px 10px;
+  color: var(--gray);
+  white-space: normal;
+}
+tr:hover td {
+  background: #f4f5fe;
+}
+.pagebar {
+  margin-top: 12px;
+}
+.pagebar .buttons {
+  gap: 6px;
+}
+footer {
+  margin: 20px 0 35px;
+  display: flex;
+  gap: 8px;
+  color: var(--gray);
+  font-size: 13px;
+  word-break: keep-all;
+}
+#invalid:not(:empty),
+#issue:not(:empty) {
+  border-radius: 10px;
+  color: var(--bad);
+  background: #fff1ec;
+  padding: 12px 14px;
+  font-size: 14px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#empty {
+  text-align: center;
+  font-size: 14px;
+  padding: 60px 20px;
+}
+#empty .ico {
+  width: 28px;
+  height: 28px;
+  color: var(--b);
+  margin: 0 auto 12px;
+}
+#empty p {
+  color: var(--gray);
+  margin-top: 7px;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--fg);
+  max-height: 88svh;
+  width: min(94vw, 575px);
+  margin: auto;
+  border-radius: 19px;
+  box-shadow: 0 20px 60px #14234c33;
+  overflow: auto;
+  padding: 23px 25px;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #12234270;
+}
+dialog > .setting-head {
+  margin-bottom: 17px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+dialog p,
+dialog li {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--gray);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+dialog p + p {
+  margin-top: 9px;
+}
+dialog h3 {
+  margin: 17px 0 7px;
+}
+dialog li + li {
+  margin-top: 8px;
+}
+dialog ul {
+  padding-left: 21px;
+}
+dialog a {
+  color: #493aaf;
+}
+dialog .buttons {
+  justify-content: flex-end;
+  margin: 19px 0 0;
+  flex-wrap: wrap;
+}
+dialog .block {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0;
+}
+dialog input[type="file"] {
+  width: 100%;
+  margin-top: 9px;
+  font-size: 14px;
+}
+dialog .file-option {
+  justify-content: start;
+  gap: 14px;
+  padding: 13px;
+  text-align: left;
+}
+.file-option > span {
+  display: grid;
+  gap: 3px;
+}
+.file-option svg {
+  color: var(--b);
+}
+.file-option small {
+  font-size: 13px;
+  font-weight: 475;
+  color: var(--gray);
+}
+.result-head {
+  border-radius: 12px;
+  background: var(--b-soft);
+  padding: 16px 17px;
+  color: #43369e;
+}
+.result-head.warn {
+  background: var(--warm);
+  color: var(--bad);
+}
+.result-head h3 {
+  margin: 0 0 6px;
+}
+.result-head p {
+  color: inherit;
+}
+.choice {
+  padding: 12px 5px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.choice b {
+  color: var(--b);
+}
+.choice span:first-child {
+  margin-right: auto;
+}
+#status {
+  position: fixed;
+  bottom: 23px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  border-radius: 11px;
+  background: #1f2f50;
+  color: white;
+  width: max-content;
+  max-width: 92%;
+  font-size: 14px;
+  box-shadow: 0 5px 20px #27396723;
+  z-index: 5;
+}
+.print-only {
+  display: none;
+}
+@media (max-width: 1170px) {
+  .wrap {
+    width: 95%;
+  }
+  .layout {
+    grid-template-columns: 288px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .controls {
+    padding: 16px;
+  }
+  .field-head,
+  .field {
+    gap: 6px;
+  }
+  .field,
+  .chip {
+    font-size: 13px;
+  }
+  .chart,
+  .details {
+    padding: 17px;
+  }
+  .source {
+    padding: 13px 15px;
+    gap: 10px;
+  }
+  .source select {
+    max-width: 180px;
+  }
+  .card {
+    padding: 13px;
+  }
+  .card .value {
+    font-size: 24px;
+  }
+  .card .value small {
+    margin-left: 2px;
+  }
+  .cards {
+    gap: 9px;
+  }
+  .point-line {
+    gap: 5px;
+  }
+  .field input[type="number"] {
+    font-size: 14px;
+  }
+}
+@media (max-width: 1000px) {
+  .source {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .source .meta {
+    order: 5;
+    width: 100%;
+    margin-left: 1px;
+  }
+  .source #trace {
+    margin-right: auto;
+  }
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .card .value {
+    margin: 3px 0;
+    font-size: 22px;
+  }
+  .card {
+    padding: 13px 14px;
+  }
+  .tabs button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .chart-top {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .point-line {
+    grid-template-columns: 35px 1fr 1fr 1fr;
+  }
+  .point-line .flag {
+    grid-column: 2/-1;
+    justify-self: start;
+    font-size: 12px;
+  }
+}
+@media (max-width: 820px) {
+  .layout {
+    grid-template-columns: auto;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
+  .controls .setting-head {
+    grid-column: 1/-1;
+  }
+  .policy-table {
+    grid-row: 2/6;
+  }
+  .find {
+    margin: 8px 0 12px;
+  }
+  .controls .hint {
+    align-self: start;
+  }
+  .twin {
+    margin: 10px 0 6px;
+  }
+  .field-head {
+    margin-top: 10px;
+  }
+  #invalid:not(:empty) {
+    margin-bottom: 4px;
+  }
+  .cards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .point-line {
+    grid-template-columns: 1fr 1fr 1fr 1fr 1.1fr;
+  }
+  .point-line .flag {
+    grid-column: auto;
+    justify-self: end;
+  }
+  .top {
+    min-height: 65px;
+  }
+  .brand span {
+    display: none;
+  }
+  .source-title .ico {
+    display: none;
+  }
+  .source #trace {
+    min-width: 122px;
+  }
+  .intro {
+    margin-top: 19px;
+  }
+  .local {
+    display: none;
+  }
+  #sample {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 640px) {
+  .wrap {
+    width: calc(100% - 24px);
+  }
+  .top {
+    padding: 13px 0 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .brand b {
+    font-size: 19px;
+  }
+  .brand svg {
+    width: 32px;
+    height: 32px;
+  }
+  .brand span {
+    display: block;
+  }
+  .top .buttons {
+    width: 100%;
+    gap: 7px;
+  }
+  .top button {
+    flex: 1;
+    font-size: 13px;
+    padding: 7px 4px;
+    gap: 5px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  .intro p {
+    font-size: 13px;
+  }
+  .intro {
+    margin-bottom: 14px;
+  }
+  .source {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 1.4fr);
+    padding: 13px 15px;
+    gap: 9px;
+    margin-bottom: 13px;
+  }
+  .source #trace,
+  .source #delay {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .source .meta {
+    grid-column: 1/-1;
+    order: 4;
+  }
+  .source #sample {
+    grid-column: 1/-1;
+    order: 5;
+    border: 1px solid var(--line);
+  }
+  .controls {
+    display: block;
+  }
+  .field {
+    font-size: 14px;
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
+  .field-head {
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
+  .field input[type="number"] {
+    font-size: 16px;
+  }
+  .field .suffix {
+    font-size: 11px;
+  }
+  .twin {
+    margin: 14px 0;
+  }
+  .find {
+    margin-top: 14px;
+  }
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .card {
+    padding: 13px;
+  }
+  .message {
+    padding: 12px 13px;
+    font-size: 13px;
+  }
+  .chart,
+  .details {
+    padding: 15px;
+  }
+  #results {
+    gap: 13px;
+  }
+  .chart-top {
+    display: grid;
+    gap: 10px;
+  }
+  .tabs {
+    justify-content: space-between;
+  }
+  .tabs button {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 5px;
+  }
+  .legend {
+    gap: 8px 13px;
+  }
+  .legend-item {
+    gap: 5px;
+  }
+  #chart svg {
+    height: 200px;
+  }
+  .scrub {
+    gap: 5px;
+  }
+  .point-line {
+    grid-template-columns: 29px repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .point-line .flag {
+    grid-column: 2/-1;
+    justify-self: start;
+    font-size: 12px;
+  }
+  .point-role {
+    font-size: 0;
+  }
+  .point-role b {
+    font-size: 14px;
+  }
+  .point-line b {
+    font-size: 13px;
+  }
+  .point-line small {
+    font-size: 11px;
+  }
+  .point-head {
+    flex-wrap: wrap;
+  }
+  #point {
+    padding: 11px;
+  }
+  dialog {
+    padding: 17px;
+  }
+  footer {
+    display: block;
+  }
+  footer span {
+    margin-inline: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 20px);
+  }
+  .top button .ico {
+    display: none;
+  }
+  .chart,
+  .details,
+  .controls {
+    padding: 12px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+  .message .ico {
+    display: none;
+  }
+  .card {
+    padding: 11px;
+  }
+  .card h3 {
+    font-size: 13px;
+  }
+  .card .value {
+    font-size: 21px;
+  }
+  .point-line {
+    grid-template-columns: 19px 1fr 1fr 1fr;
+  }
+  .point-line b {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    transition: none !important;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 11mm;
+  }
+  :root {
+    font-size: 12px;
+    background: white;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .wrap {
+    width: 100%;
+  }
+  .bar {
+    border: 0;
+  }
+  .top {
+    padding: 0;
+    min-height: 42px;
+  }
+  .layout {
+    display: block;
+  }
+  .controls,
+  .source,
+  .top .buttons,
+  .details,
+  .tabs,
+  footer,
+  .local,
+  #status,
+  .scrub,
+  dialog,
+  .skip {
+    display: none !important;
+  }
+  .intro {
+    margin: 7px 0 12px;
+  }
+  .intro p {
+    display: none;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  .cards {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .card {
+    padding: 10px;
+  }
+  .card .value {
+    font-size: 22px;
+  }
+  .card .baseline {
+    gap: 6px;
+  }
+  .message {
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+  #results {
+    gap: 10px;
+  }
+  .chart {
+    padding: 12px 15px;
+    break-inside: avoid;
+  }
+  .chart-top {
+    display: block;
+  }
+  .legend {
+    margin: 8px 0;
+  }
+  #chart svg {
+    height: 206px;
+  }
+  .point-line {
+    grid-template-columns: 1fr 1fr 1fr 1fr 1.1fr;
+  }
+  .point-line .flag {
+    grid-column: auto;
+    justify-self: end;
+  }
+  .print-only {
+    display: block;
+    padding: 14px;
+    break-inside: avoid;
+  }
+  .print-only p {
+    margin: 3px 0 7px;
+    font-size: 12px;
+    word-break: keep-all;
+  }
+  .print-only th,
+  .print-only td {
+    font-size: 10px;
+    padding: 6px;
+  }
+}
+#toggleSettings {
+  display: none;
+}
+@media screen and (max-width: 820px) {
+  #toggleSettings {
+    display: flex;
+    color: var(--b);
+    font-weight: 630;
+  }
+}
+#results,
+.tabs,
+.chart-top,
+#point,
+.point-line > *,
+.card .value,
+.card .baseline {
+  min-width: 0;
+}
+.card .value,
+.card .baseline,
+.point-line b {
+  overflow-wrap: anywhere;
+}
+#contents .file-pick {
+  display: block;
+  min-width: 0;
+}
+@media screen and (max-width: 640px) {
+  .chart-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#results">비교 결과로</a>
+<header class="bar">
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 38 38" aria-hidden="true" width="38" height="38"><rect width="38" height="38" rx="11" fill="#5142c4"/><path d="M6 28H14V19H24V10H32" fill="none" stroke="white" stroke-width="4" stroke-linejoin="round"/><circle cx="10" cy="11" r="3" fill="#ffcb8e"/></svg>
+      <b>스케일노트</b><span>HPA 비교</span>
+    </div>
+    <div class="buttons">
+      <button id="explain" class="soft"><i data-icon="help"></i>계산 기준</button>
+      <button id="open"><i data-icon="upload"></i>가져오기</button>
+      <button id="export" class="primary" data-output><i data-icon="save"></i>결과 저장</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>정책 비교를 실행하려면 JavaScript를 허용하세요.</noscript>
+  <div class="intro">
+    <div><h1>자동 확장 정책 비교</h1><p>같은 CPU 수요에서 두 정책이 복제본을 어떻게 늘리고 줄이는지 확인하세요.</p></div>
+    <div class="local"><i data-icon="local"></i>이 기기에서만 계산</div>
+  </div>
+  <div class="source pane">
+    <label for="trace" class="source-title"><i data-icon="activity"></i>수요 시나리오</label>
+    <select id="trace" aria-describedby="meta"></select>
+    <div id="meta" class="meta"></div>
+    <label for="delay">준비 시간</label>
+    <select id="delay"></select>
+    <button class="soft" id="sample"><i data-icon="download"></i>수요 CSV</button>
+  </div>
+  <div class="layout">
+    <button id="toggleSettings" aria-expanded="true" aria-controls="editor">정책 설정 접기</button>
+    <aside id="editor" class="pane controls" aria-label="정책 바꾸기">
+      <div class="setting-head">
+        <h2>정책 설정</h2>
+        <div class="buttons"><button id="undo" class="soft tiny" hidden>되돌리기</button><button class="soft tiny" id="reset"><i data-icon="reset"></i>기본값</button></div>
+      </div>
+      <div class="policy-table">
+        <div class="field-head"><span>항목</span><b class="chip a">A 기준안</b><b class="chip b">B 비교안</b></div>
+        <div id="fields"></div>
+      </div>
+      <div id="invalid" role="alert"></div>
+      <div class="buttons twin">
+        <button id="copy" data-output>A를 B로</button>
+        <button id="swap" data-output><i data-icon="swap"></i>서로 바꾸기</button>
+      </div>
+      <div class="find">
+        <h3><i data-icon="spark"></i>요청량 줄이기</h3>
+        <p>비교안 B의 최소 복제본, 목표 활용률과 안정화 시간을 바꿔 봅니다.</p>
+        <label for="budget">허용할 부족 시간<select id="budget"></select></label>
+        <button id="find" data-output>후보 비교하기<i data-icon="next"></i></button>
+      </div>
+      <p class="hint">CPU 1,000m는 1코어입니다. A의 기본 상한 200m는 이 실험을 위한 가정입니다.</p>
+    </aside>
+    <section id="results" tabindex="-1" aria-label="비교 결과">
+      <div id="message" class="message" role="status"></div>
+      <div id="cards" class="cards"></div>
+      <div class="chart pane">
+        <div class="chart-top">
+          <h2 id="chart-title">복제본 변화</h2>
+          <div class="tabs" aria-label="그래프 전환">
+            <button data-mode="replicas" aria-pressed="true">복제본</button>
+            <button data-mode="capacity" aria-pressed="false">수요와 상한</button>
+            <button data-mode="request" aria-pressed="false">CPU 요청</button>
+          </div>
+        </div>
+        <div id="legend" class="legend"></div>
+        <div id="chart"></div>
+        <div class="scrub">
+          <button class="square" id="earlier" aria-label="15초 이전"><i data-icon="prev"></i></button>
+          <input id="instant" type="range" min="0" max="119" value="38" aria-label="비교 시점">
+          <button class="square" id="later" aria-label="15초 이후"><i data-icon="next"></i></button>
+          <output id="clock" for="instant"></output>
+        </div>
+        <div id="point"></div>
+        <p id="chart-note" class="hint"></p>
+      </div>
+      <section class="pane details">
+        <div class="setting-head">
+          <h2>시점별 변화</h2>
+          <label class="toggle"><input id="changes" type="checkbox" checked>변경·부족 시점만</label>
+        </div>
+        <p class="hint">시점을 선택하면 위 그래프에서 복제본 수와 CPU 상한을 확인할 수 있습니다.</p>
+        <div id="table" tabindex="0" role="region" aria-label="시점별 변화 표"></div>
+        <div class="pagebar">
+          <span id="pages"></span>
+          <div class="buttons"><button class="square" id="previous" aria-label="이전 목록"><i data-icon="prev"></i></button><button class="square" id="next" aria-label="다음 목록"><i data-icon="next"></i></button></div>
+        </div>
+      </section>
+      <section class="pane print-only" id="print-summary"></section>
+    </section>
+  <div id="empty" hidden><i data-icon="help"></i><h2>정책 값을 확인하세요</h2><p>유효한 값을 입력하면 바로 다시 계산합니다.</p></div>
+  </div>
+  <footer>스케일노트 1.0 <span>·</span> 15초 간격의 단순화된 HPA 모델 <span>·</span> 실제 클러스터에 연결하지 않습니다.</footer>
+</main>
+<dialog id="dialog" aria-labelledby="title">
+  <div class="setting-head"><h2 id="title"></h2><button class="square soft" id="close" aria-label="닫기"><i data-icon="close"></i></button></div>
+  <div id="contents"></div>
+  <p id="issue" role="alert" tabindex="-1"></p>
+</dialog>
+<div id="status" role="status" hidden></div>
+<script type="module">// 스케일노트 · 브라우저 및 Node가 공유하는 결정적 15초 모델
+export const STEP = 15,
+  MAX_STEPS = 5760,
+  MAX_BYTES = 1024 * 1024;
+export const VERSION = "scale-note/1";
+export const PRESETS = {
+  lunch: "점심 피크",
+  launch: "이벤트 급등",
+  batch: "주기적 작업",
+  calm: "일정한 수요",
+};
+export const BASE = Object.freeze({
+  min: 1,
+  max: 5,
+  request: 100,
+  limit: 200,
+  target: 50,
+  up: 4,
+  down: 100,
+  window: 300,
+});
+export const OPTION = Object.freeze({
+  min: 2,
+  max: 10,
+  request: 150,
+  limit: 300,
+  target: 65,
+  up: 4,
+  down: 2,
+  window: 90,
+});
+export const FIELDS = {
+  min: ["최소 복제본", 1, 100, 1, "개"],
+  max: ["최대 복제본", 1, 100, 1, "개"],
+  request: ["CPU 요청", 50, 4000, 10, "m"],
+  limit: ["CPU 상한", 50, 8000, 10, "m"],
+  target: ["활용률 목표", 20, 95, 1, "%"],
+  window: ["축소 안정화", 0, 900, 15, "초"],
+  up: ["확장 기준", 1, 50, 1, "개"],
+  down: ["축소 한도", 1, 100, 1, "개"],
+};
+export const ERROR = "입력값을 확인하세요.";
+export function ensure(ok, text = ERROR) {
+  if (!ok) throw new Error(text);
+}
+const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+const plain = (value) =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+export const inStep = (value, min, max, step = 1) =>
+  Number.isInteger(value) &&
+  value >= min &&
+  value <= max &&
+  (value - min) % step === 0;
+export function policy(raw) {
+  ensure(
+    plain(raw) && Object.keys(raw).length === Object.keys(FIELDS).length,
+    "정책에 필요한 8개 값을 확인하세요.",
+  );
+  const out = {};
+  for (const [id, [label, min, max, step]] of Object.entries(FIELDS)) {
+    ensure(
+      own(raw, id) && inStep(raw[id], min, max, step),
+      label +
+        " 값은 " +
+        min +
+        "~" +
+        max +
+        " 범위에서 " +
+        step +
+        " 간격으로 입력하세요.",
+    );
+    out[id] = raw[id];
+  }
+  ensure(out.min <= out.max, "최소 복제본 수는 최대보다 클 수 없습니다.");
+  ensure(out.request <= out.limit, "CPU 요청은 상한 이하여야 합니다.");
+  return out;
+}
+export function trace(series) {
+  ensure(
+    Array.isArray(series) && series.length >= 4 && series.length <= MAX_STEPS,
+    "수요는 4~5,760개 시점으로 준비하세요.",
+  );
+  const points = [];
+  for (let i = 0; i < series.length; i++) {
+    ensure(
+      inStep(series[i], 0, 800000),
+      i + 1 + "번째 수요가 0~800,000m 정수 범위를 벗어납니다.",
+    );
+    points.push(series[i]);
+  }
+  return points;
+}
+export function example(key) {
+  ensure(own(PRESETS, key), "가상 수요 종류를 확인하세요.");
+  const pulse = (m, start, top, end) =>
+    Math.max(0, Math.min((m - start) / (top - start), (end - m) / (end - top)));
+  return Array.from({ length: 120 }, (_, i) => {
+    const m = i / 4;
+    const base = 64 + 5 * Math.sin(i * 1.37) + 8 * Math.cos(i * 0.8);
+    const peak =
+      key === "lunch"
+        ? 1050 * pulse(m, 4, 10, 17) + 500 * pulse(m, 14, 18, 25)
+        : key === "launch"
+          ? (m >= 5 && m < 9 ? 1620 : 0) +
+            (m >= 15 && m < 17 ? 1770 : 0) +
+            (m >= 23 && m < 27 ? 1300 : 0)
+          : key === "batch"
+            ? i % 24 >= 8 && i % 24 < 17
+              ? 660
+              : 0
+            : 96;
+    return Math.round(base + peak);
+  });
+}
+function label(value) {
+  ensure(
+    typeof value === "string" &&
+      value.trim().length > 0 &&
+      value.length <= 64 &&
+      !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value),
+    "자료 이름을 확인하세요.",
+  );
+  return value.trim();
+}
+export function scenario(raw) {
+  ensure(
+    plain(raw) && raw.format === VERSION,
+    "스케일노트 1.0 파일인지 확인하세요.",
+  );
+  ensure(
+    inStep(raw.startup, 0, 300, STEP),
+    "준비 시간은 0~300초 범위에서 15초 간격입니다.",
+  );
+  ensure(
+    inStep(raw.budget, 0, 86400, STEP),
+    "허용 시간은 0~86,400초 범위에서 15초 간격입니다.",
+  );
+  const preset = raw.preset;
+  const demand = trace(raw.demand);
+  ensure(
+    preset === "custom" || own(PRESETS, preset),
+    "수요 종류를 확인하세요.",
+  );
+  if (preset !== "custom")
+    ensure(
+      JSON.stringify(demand) === JSON.stringify(example(preset)),
+      "예시의 수요와 실제 내용이 다릅니다. 수정한 수요는 CSV로 가져오세요.",
+    );
+  return {
+    format: VERSION,
+    preset,
+    label: preset === "custom" ? label(raw.label) : PRESETS[preset],
+    demand,
+    startup: raw.startup,
+    budget: raw.budget,
+    a: policy(raw.a),
+    b: policy(raw.b),
+  };
+}
+export function initial() {
+  return scenario({
+    format: VERSION,
+    preset: "lunch",
+    demand: example("lunch"),
+    a: BASE,
+    b: OPTION,
+    startup: 30,
+    budget: 30,
+  });
+}
+export function fromCsv(content) {
+  ensure(
+    typeof content === "string" && content.length <= MAX_BYTES,
+    "CSV 파일은 1 MiB까지입니다.",
+  );
+  const parts = content
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .split(/\r\n|\n|\r/);
+  ensure(
+    parts[0].trim() === "second,demand_mcpu",
+    "첫 줄은 second,demand_mcpu 두 열이어야 합니다.",
+  );
+  const points = parts.slice(1).map((line, i) => {
+    const cells = line
+      .trim()
+      .split(",")
+      .map((s) => s.trim());
+    ensure(
+      cells.length === 2 && cells.every((v) => /^\d{1,6}$/.test(v)),
+      i + 2 + "행 · 따옴표 없는 정수 두 개를 쉼표로 구분하세요.",
+    );
+    ensure(
+      Number(cells[0]) === i * STEP,
+      i +
+        2 +
+        "행 · " +
+        i * STEP +
+        "초의 값이 필요합니다. 0초부터 15초 간격을 지켜 주세요.",
+    );
+    return Number(cells[1]);
+  });
+  return trace(points);
+}
+export function demandCsv(values) {
+  return (
+    "\ufeffsecond,demand_mcpu\r\n" +
+    trace(values)
+      .map((v, i) => i * STEP + "," + v)
+      .join("\r\n") +
+    "\r\n"
+  );
+}
+export function mmss(seconds) {
+  const h = Math.floor(seconds / 3600),
+    m = Math.floor((seconds % 3600) / 60),
+    s = seconds % 60;
+  return (
+    (h ? String(h).padStart(2, "0") + ":" : "") +
+    String(m).padStart(2, "0") +
+    ":" +
+    String(s).padStart(2, "0")
+  );
+}
+export function simulate(values, params, startup = 30) {
+  const p = policy(params);
+  const demand = trace(values);
+  ensure(inStep(startup, 0, 300, STEP), "준비 시간을 확인하세요.");
+  return run(demand, p, startup, true);
+}
+function run(demand, p, startup, collect) {
+  // 시점의 준비 복제본으로 그 구간을 처리하고 다음 구간의 목표 수를 결정한다.
+  const lag = startup / STEP,
+    windowTicks = p.window / STEP,
+    goal100 = p.request * p.target;
+  const pending = [],
+    recent = [],
+    rows = [];
+  let current = p.min,
+    peak = current,
+    changes = 0,
+    limited = 0,
+    lost = 0,
+    shortage = 0,
+    podSeconds = 0,
+    firstShort = -1,
+    overGoal = 0;
+  for (let i = 0; i < demand.length; i++) {
+    const secs = i * STEP;
+    while (pending.length && pending[0] <= i) pending.shift();
+    const ready = current - pending.length;
+    const capacity = ready * p.limit;
+    const served = Math.min(capacity, demand[i]);
+    const missing = demand[i] - served;
+    // 10% 허용 범위는 부동소수 비교 대신 정수식으로 계산한다.
+    const actual1000 = served * 1000;
+    const grow = actual1000 > 11 * current * goal100;
+    const shrink = pending.length === 0 && actual1000 < 9 * current * goal100;
+    const raw = grow || shrink ? Math.ceil((served * 100) / goal100) : current;
+    const bounded = Math.max(p.min, Math.min(p.max, raw));
+    // 최근 권고 중 최댓값. 축소 제한으로 인해 기존보다 늘리지는 않는다.
+    while (recent.length && recent[0][0] <= i - windowTicks) recent.shift();
+    while (recent.length && recent.at(-1)[1] <= bounded) recent.pop();
+    recent.push([i, bounded]);
+    const smoothed =
+      bounded < current ? Math.min(current, recent[0][1]) : bounded;
+    const next = Math.max(
+      current - p.down,
+      Math.min(current + Math.max(p.up, current), smoothed),
+    );
+    if (raw > p.max) limited += STEP;
+    if (served * 100 > ready * goal100) overGoal += STEP;
+    if (missing) {
+      shortage += STEP;
+      lost += missing * STEP;
+      if (firstShort < 0) firstShort = secs;
+    }
+    podSeconds += current * STEP;
+    peak = Math.max(current, peak);
+    if (collect)
+      rows.push({
+        second: secs,
+        demand: demand[i],
+        current,
+        ready,
+        capacity,
+        served,
+        missing,
+        raw,
+        bounded,
+        smoothed,
+        next,
+        reason:
+          raw > p.max
+            ? "최대 제한"
+            : raw < p.min
+              ? "최소 유지"
+              : smoothed !== bounded
+                ? "축소 안정화"
+                : next !== smoothed
+                  ? "변화 속도 제한"
+                  : next > current
+                    ? "확장"
+                    : next < current
+                      ? "축소"
+                      : pending.length
+                        ? "준비 대기"
+                        : "유지",
+      });
+    if (next !== current) changes++;
+    if (next > current)
+      for (let j = current; j < next; j++) pending.push(i + 1 + lag);
+    else if (next < current)
+      pending.splice(Math.max(0, pending.length - (current - next)));
+    current = next;
+  }
+  return {
+    rows,
+    summary: {
+      peak,
+      changes,
+      shortage,
+      lost,
+      limited,
+      firstShort,
+      overGoal,
+      podSeconds,
+      requestMsec: podSeconds * p.request,
+      end: current,
+    },
+  };
+}
+export function compare(input) {
+  const s = scenario(input);
+  return {
+    s,
+    a: run(s.demand, s.a, s.startup, true),
+    b: run(s.demand, s.b, s.startup, true),
+  };
+}
+export function optimize(input) {
+  const s = scenario(input),
+    p = s.b;
+  const mins = new Set(
+    [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 80, 100, p.min, p.max].filter(
+      (x) => x <= p.max,
+    ),
+  );
+  const goals = new Set([40, 50, 55, 60, 65, 70, 75, 80, 85, p.target]);
+  const windows = new Set([0, 60, 120, 300, p.window]);
+  const smaller = (a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return false;
+  };
+  let best = null,
+    score = null,
+    tried = 0,
+    eligible = 0;
+  for (const min of mins)
+    for (const target of goals)
+      for (const window of windows) {
+        const choice = { ...p, min, target, window };
+        const { summary: x } = run(s.demand, choice, s.startup, false);
+        const fits = x.shortage <= s.budget;
+        if (fits) eligible++;
+        // 동점에는 유실량, 변경 횟수, 현재 설정과 차이가 작은 후보를 우선한다.
+        const distance =
+          Math.abs(min - p.min) +
+          Math.abs(target - p.target) +
+          Math.abs(window - p.window) / 15;
+        const key = fits
+          ? [0, x.requestMsec, x.lost, x.changes, distance]
+          : [1, x.shortage, x.lost, x.requestMsec, x.changes, distance];
+        if (!score || smaller(key, score)) {
+          score = key;
+          best = { policy: choice, summary: x, fits };
+        }
+        tried++;
+      }
+  return { ...best, tried, eligible };
+}
+export function resultCsv(input) {
+  const { s, a, b } = compare(input);
+  const metrics = [
+    "current",
+    "ready",
+    "capacity",
+    "served",
+    "missing",
+    "raw",
+    "bounded",
+    "smoothed",
+    "next",
+    "reason",
+  ];
+  const names = [
+    "current",
+    "ready",
+    "capacity_mcpu",
+    "served_mcpu",
+    "short_mcpu",
+    "recommendation",
+    "bounded",
+    "stabilized",
+    "next",
+    "reason",
+  ];
+  const header = [
+    "second",
+    "demand_mcpu",
+    "startup_seconds",
+    ...["a", "b"].flatMap((side) =>
+      [...Object.keys(FIELDS), ...names].map((key) => side + "_" + key),
+    ),
+  ];
+  const out = [header.join(",")];
+  for (let i = 0; i < s.demand.length; i++) {
+    const row = [i * STEP, s.demand[i], s.startup];
+    for (const [cfg, data] of [
+      [s.a, a],
+      [s.b, b],
+    ]) {
+      row.push(
+        ...Object.keys(FIELDS).map((key) => cfg[key]),
+        ...metrics.map((k) => data.rows[i][k]),
+      );
+    }
+    out.push(row.join(","));
+  }
+  return "\ufeff" + out.join("\r\n") + "\r\n";
+}
+export const APP = "scale-note";
+export const APP_IMAGE = "scale-note:1.0.0";
+export function manifestObjects(config) {
+  const p = policy(config);
+  const labels = { "app.kubernetes.io/name": APP };
+  const adjust = (value, window = 0, twice = false) => ({
+    stabilizationWindowSeconds: window,
+    selectPolicy: "Max",
+    policies: [
+      { type: "Pods", value, periodSeconds: STEP },
+      ...(twice ? [{ type: "Percent", value: 100, periodSeconds: STEP }] : []),
+    ],
+  });
+  const probe = (path) => ({
+    httpGet: { path, port: "http" },
+    initialDelaySeconds: 2,
+    periodSeconds: 5,
+    timeoutSeconds: 2,
+    failureThreshold: 3,
+  });
+  return {
+    deployment: {
+      apiVersion: "apps/v1",
+      kind: "Deployment",
+      metadata: { name: APP, labels },
+      spec: {
+        revisionHistoryLimit: 3,
+        selector: { matchLabels: labels },
+        template: {
+          metadata: { labels },
+          spec: {
+            automountServiceAccountToken: false,
+            enableServiceLinks: false,
+            securityContext: {
+              runAsNonRoot: true,
+              runAsUser: 10001,
+              runAsGroup: 10001,
+              seccompProfile: { type: "RuntimeDefault" },
+            },
+            containers: [
+              {
+                name: APP,
+                image: APP_IMAGE,
+                imagePullPolicy: "IfNotPresent",
+                securityContext: {
+                  allowPrivilegeEscalation: false,
+                  readOnlyRootFilesystem: true,
+                  capabilities: { drop: ["ALL"] },
+                },
+                ports: [{ name: "http", containerPort: 8080, protocol: "TCP" }],
+                resources: {
+                  requests: { cpu: p.request + "m", memory: "128Mi" },
+                  limits: { cpu: p.limit + "m", memory: "256Mi" },
+                },
+                readinessProbe: probe("/readyz"),
+                livenessProbe: probe("/healthz"),
+              },
+            ],
+          },
+        },
+      },
+    },
+    service: {
+      apiVersion: "v1",
+      kind: "Service",
+      metadata: { name: APP, labels },
+      spec: {
+        type: "ClusterIP",
+        selector: labels,
+        ports: [
+          { name: "http", port: 80, protocol: "TCP", targetPort: "http" },
+        ],
+      },
+    },
+    hpa: {
+      apiVersion: "autoscaling/v2",
+      kind: "HorizontalPodAutoscaler",
+      metadata: { name: APP, labels },
+      spec: {
+        scaleTargetRef: {
+          apiVersion: "apps/v1",
+          kind: "Deployment",
+          name: APP,
+        },
+        minReplicas: p.min,
+        maxReplicas: p.max,
+        metrics: [
+          {
+            type: "Resource",
+            resource: {
+              name: "cpu",
+              target: { type: "Utilization", averageUtilization: p.target },
+            },
+          },
+        ],
+        behavior: {
+          scaleUp: adjust(p.up, 0, true),
+          scaleDown: adjust(p.down, p.window),
+        },
+      },
+    },
+  };
+}
+// 키와 문자열은 위의 고정 구조에서만 나온다. 임의 파일을 Kubernetes 명세로 보간하지 않는다.
+function emitYaml(node, indent = 0) {
+  const pad = " ".repeat(indent);
+  if (Array.isArray(node))
+    return node
+      .map(
+        (item) =>
+          pad +
+          "-" +
+          (typeof item === "object"
+            ? "\n" + emitYaml(item, indent + 2)
+            : " " + JSON.stringify(item)),
+      )
+      .join("\n");
+  return Object.entries(node)
+    .map(
+      ([k, v]) =>
+        pad +
+        k +
+        ":" +
+        (typeof v === "object"
+          ? "\n" + emitYaml(v, indent + 2)
+          : " " + JSON.stringify(v)),
+    )
+    .join("\n");
+}
+export function manifests(p) {
+  return Object.fromEntries(
+    Object.entries(manifestObjects(p)).map(([key, value]) => [
+      key,
+      emitYaml(value) + "\n",
+    ]),
+  );
+}
+export function fullYaml(p) {
+  return (
+    "# Scale Note · example only · review image, capacity, namespace and resource names before use\n" +
+    Object.values(manifests(p)).join("---\n")
+  );
+}
+
+// app.bundle이 위에 engine.js를 포함한다. 외부 리소스, 저장소, 네트워크 요청을 사용하지 않는다.
+const $ = (id) => document.getElementById(id);
+const h = (value) =>
+  String(value ?? "").replace(
+    /[<>&'"]/g,
+    (ch) =>
+      ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[
+        ch
+      ],
+  );
+const shapes = {
+  save: "M4 4h12l4 4v12H4ZM8 4v6h8V4M8 20v-6h8v6",
+  local: "M3 4h18v13H3ZM9 20h6M12 17v3m-3-10 2 2 4-4",
+  upload: "M12 16V3M7 8l5-5 5 5M4 15v6h16v-6",
+  download: "M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6",
+  help: "M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3v.2",
+  activity: "M2 12h5l4-9 4 18 3-9h4",
+  reset: "M3 4v7h7M3 11a9 9 0 1 1 4 9",
+  swap: "M3 8h17l-4-4m5 12H4l4 4",
+  spark:
+    "M9 4c0 6-2 8-7 8 5 0 7 2 7 8 0-6 2-8 7-8-5 0-7-2-7-8Zm10-2v6m-3-3h6m-3 10v5m-2.5-2.5h5",
+  next: "m9 5 7 7-7 7",
+  prev: "m15 5-7 7 7 7",
+  close: "m6 6 12 12M6 18 18 6",
+  table: "M3 4h18v16H3Zm0 5h18M3 14h18M9 9v11m6-11v11",
+  print: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6Zm11-3h1",
+  code: "M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18",
+  note: "M6 2h9l4 4v16H6zM14 2v5h5M9 12h7m-7 4h5",
+};
+const icon = (key) =>
+  '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
+  shapes[key] +
+  '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((node) => (node.outerHTML = icon(node.dataset.icon)));
+const fmt = (n, d = 0) =>
+  n.toLocaleString("ko-KR", { maximumFractionDigits: d });
+const seconds = (n) =>
+  n >= 3600
+    ? Math.floor(n / 3600) + "시간" + (n % 3600 ? " " + seconds(n % 3600) : "")
+    : n >= 60
+      ? Math.floor(n / 60) + "분" + (n % 60 ? " " + (n % 60) + "초" : "")
+      : n + "초";
+const requestMinutes = (x) => x.requestMsec / 60000;
+const pct = (a, b) =>
+  a
+    ? Math.abs(b - a) / a < 0.0005
+      ? "0.05% 미만"
+      : fmt((Math.abs(b - a) / a) * 100, 1) + "%"
+    : "—";
+const modes = {
+  replicas: "복제본 변화",
+  capacity: "수요와 처리 상한",
+  request: "요청한 CPU",
+};
+const pointsPerPage = 8;
+const dialog = $("dialog");
+let current = initial(),
+  result = null,
+  mode = "replicas",
+  cursor = 38,
+  tablePage = 0,
+  toastId,
+  geometry = null,
+  frame,
+  custom = null,
+  changed = false,
+  undo = null;
+const mobile = matchMedia("(max-width:820px)");
+function editor(open) {
+  $("toggleSettings").textContent = open
+    ? "정책 설정 접기"
+    : "A · B 정책 설정 열기";
+  $("toggleSettings").setAttribute("aria-expanded", String(open));
+  $("editor").hidden = !open;
+}
+function toast(message) {
+  $("status").textContent = message;
+  $("status").hidden = false;
+  clearTimeout(toastId);
+  toastId = setTimeout(() => ($("status").hidden = true), 3800);
+}
+function modal(title, body) {
+  $("title").textContent = title;
+  $("contents").innerHTML = body;
+  $("issue").textContent = "";
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(
+    new Blob([text], { type: type + ";charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function options(entries, selected) {
+  return entries
+    .map(
+      ([k, title]) =>
+        '<option value="' +
+        h(k) +
+        '" ' +
+        (String(k) === String(selected) ? "selected" : "") +
+        ">" +
+        h(title) +
+        "</option>",
+    )
+    .join("");
+}
+function fieldHtml() {
+  $("fields").innerHTML = Object.entries(FIELDS)
+    .map(
+      ([k, [title, min, max, step, unit]]) =>
+        '<div class="field"><span>' +
+        title +
+        '<span class="suffix">' +
+        unit +
+        "</span></span>" +
+        ["a", "b"]
+          .map(
+            (key) =>
+              '<input class="' +
+              key +
+              '" type="number" id="' +
+              key +
+              "-" +
+              k +
+              '" inputmode="numeric" required min="' +
+              min +
+              '" max="' +
+              max +
+              '" step="' +
+              step +
+              '" aria-label="' +
+              key.toUpperCase() +
+              " " +
+              title +
+              " (" +
+              unit +
+              ')" title="' +
+              min +
+              "~" +
+              max +
+              ", " +
+              step +
+              ' 간격">',
+          )
+          .join("") +
+        "</div>",
+    )
+    .join("");
+}
+function fill() {
+  if (current.preset === "custom")
+    custom = { label: current.label, demand: current.demand };
+  const list = Object.entries(PRESETS);
+  if (custom) list.push(["custom", custom.label]);
+  $("trace").innerHTML = options(list, current.preset);
+  $("delay").innerHTML = options(
+    Array.from({ length: 21 }, (_, i) => [i * STEP, seconds(i * STEP)]),
+    current.startup,
+  );
+  $("budget").innerHTML = options(
+    [...new Set([0, 15, 30, 60, 120, 180, 300, 600, current.budget])]
+      .sort((a, b) => a - b)
+      .map((t) => [t, seconds(t)]),
+    current.budget,
+  );
+  for (const key of ["a", "b"])
+    for (const name of Object.keys(FIELDS))
+      $(key + "-" + name).value = current[key][name];
+}
+function collect() {
+  const raw = {
+    ...current,
+    startup: Number($("delay").value),
+    budget: Number($("budget").value),
+  };
+  for (const field of $("fields").querySelectorAll("input"))
+    field.removeAttribute("aria-invalid");
+  for (const side of ["a", "b"]) {
+    raw[side] = {};
+    for (const name of Object.keys(FIELDS)) {
+      const el = $(side + "-" + name);
+      if (!el.validity.valid) el.setAttribute("aria-invalid", "true");
+      raw[side][name] = el.valueAsNumber;
+    }
+    try {
+      policy(raw[side]);
+    } catch (err) {
+      for (const [lo, hi] of [
+        ["min", "max"],
+        ["request", "limit"],
+      ]) {
+        if (raw[side][lo] > raw[side][hi])
+          for (const n of [lo, hi])
+            $(side + "-" + n).setAttribute("aria-invalid", "true");
+      }
+      throw Error(side.toUpperCase() + " · " + err.message);
+    }
+  }
+  return scenario(raw);
+}
+function calculate() {
+  const max = Math.max(...current.demand);
+  $("meta").textContent =
+    seconds(current.demand.length * STEP) +
+    " · 최대 " +
+    fmt(max) +
+    "m · " +
+    (current.preset === "custom" ? "가져온 수요" : "가상 수요");
+  let issue = "";
+  try {
+    current = collect();
+    result = compare(current);
+  } catch (err) {
+    result = null;
+    issue = err.message;
+  }
+  $("invalid").textContent = issue;
+  $("results").hidden = !result;
+  $("empty").hidden = Boolean(result);
+  document
+    .querySelectorAll("[data-output]")
+    .forEach((el) => (el.disabled = !result));
+  if (!result) {
+    editor(true);
+    return;
+  }
+  tablePage = 0;
+  cursor = Math.max(0, Math.min(cursor, current.demand.length - 1));
+  summary();
+  chart();
+  renderTable();
+  printSummary();
+}
+function summary() {
+  const a = result.a.summary,
+    b = result.b.summary;
+  const delta = b.shortage - a.shortage,
+    cost = requestMinutes(b) - requestMinutes(a);
+  const loss =
+    delta === 0
+      ? "두 안의 부족 시간은 같습니다"
+      : delta < 0
+        ? "B에서 부족 시간이 <strong>" +
+          seconds(-delta) +
+          " 줄어듭니다</strong>"
+        : "B에서 부족 시간이 <strong>" +
+          seconds(delta) +
+          " 늘어납니다</strong>";
+  const use =
+    cost === 0
+      ? "요청 CPU는 같습니다"
+      : "B의 요청 CPU는 A보다 <strong>" +
+        pct(a.requestMsec, b.requestMsec) +
+        (cost > 0 ? " 많습니다" : " 적습니다") +
+        "</strong>";
+  $("message").innerHTML =
+    icon("activity") + "<span>" + loss + ". " + use + ".</span>";
+  const card = (title, unit, x, y, places = 0, rank = true) => {
+    const change = y - x;
+    const sign = change > 0 ? "+" : change < 0 ? "−" : "";
+    return (
+      '<article class="card"><h3>' +
+      title +
+      '</h3><div class="value">B ' +
+      fmt(y, places) +
+      "<small>" +
+      unit +
+      '</small></div><div class="baseline"><span>A ' +
+      fmt(x, places) +
+      unit +
+      '</span><span class="delta ' +
+      (rank && change ? (change < 0 ? "positive" : "negative") : "") +
+      '">' +
+      (change ? sign + fmt(Math.abs(change), places) + unit : "같음") +
+      "</span></div></article>"
+    );
+  };
+  $("cards").innerHTML =
+    card("CPU 부족 시간", "초", a.shortage, b.shortage) +
+    card("요청 CPU 총량", "코어·분", requestMinutes(a), requestMinutes(b), 4) +
+    card("최대 복제본", "개", a.peak, b.peak, 0, false) +
+    card("규모 변경", "회", a.changes, b.changes, 0, false);
+}
+function axis(max) {
+  const guess = max / 4,
+    unit = 10 ** Math.floor(Math.log10(Math.max(1, guess)));
+  const step =
+    ([1, 2, 3, 4, 5, 6, 8, 10].find((n) => n * unit >= guess) || 10) * unit;
+  return step;
+}
+function plotValue(key, i) {
+  const item = result[key].rows[i];
+  return mode === "replicas"
+    ? item.current
+    : mode === "capacity"
+      ? item.capacity
+      : item.current * current[key].request;
+}
+function chart(event) {
+  if (!result) return;
+  // beforeprint가 뷰포트를 A4로 전환하기 전에 발생하는 브라우저에서도 같은 축을 쓴다.
+  const paper = event?.type === "beforeprint" || matchMedia("print").matches;
+  const count = current.demand.length;
+  const width = paper
+    ? 686
+    : Math.max(224, Math.floor($("chart").getBoundingClientRect().width));
+  const height = paper
+    ? 206
+    : matchMedia("(max-width:640px)").matches
+      ? 200
+      : 245;
+  const suffix = mode === "replicas" ? "개" : "m";
+  const values = ["a", "b"].map((k) =>
+    result[k].rows.map((_, i) => plotValue(k, i)),
+  );
+  if (mode === "capacity") values.push(current.demand);
+  const high = Math.max(...values.map((a) => Math.max(...a)));
+  const step = axis(high),
+    top = Math.max(2, Math.ceil(high / step)) * step;
+  const left = 18 + (fmt(top).length + 1) * 7,
+    right = width - 23,
+    base = height - 31;
+  const x = (i) => left + (i * (right - left)) / count;
+  const y = (n) => base - ((base - 13) * n) / top;
+  const f = (n) => Math.round(10 * n) / 10;
+  geometry = { x, y, left, right, width, height };
+  $("chart-title").textContent = modes[mode];
+  $("legend").innerHTML = [
+    ["a", "A 기준안"],
+    ["b", "B 비교안"],
+    ...(mode === "capacity" ? [["demand", "총 수요"]] : []),
+    ["short", "한쪽 이상 부족"],
+  ]
+    .map(
+      ([k, v]) =>
+        '<span class="legend-item"><span class="swatch ' +
+        k +
+        '"></span>' +
+        v +
+        "</span>",
+    )
+    .join("");
+  $("chart-note").textContent =
+    mode === "replicas"
+      ? "실행 목표에 준비 중인 복제본도 포함합니다. 주황 구간은 한쪽 이상에서 수요가 준비된 CPU 상한을 넘은 시점입니다."
+      : mode === "capacity"
+        ? "준비된 복제본 수에 복제본당 CPU 상한을 곱합니다. 실제 성능과 처리량은 실행 환경에 따라 달라집니다."
+        : "요청 CPU는 현재 목표 복제본 수에 복제본당 요청량을 곱한 값입니다. 실제 사용량과 다를 수 있습니다.";
+  const svg = [
+    '<svg viewBox="0 0 ' + width + " " + height + '" aria-hidden="true">',
+  ];
+  for (let i = 0; i <= top; i += step) {
+    svg.push(
+      '<path class="grid" d="M' +
+        left +
+        " " +
+        f(y(i)) +
+        "H" +
+        right +
+        '"/><text x="' +
+        (left - 9) +
+        '" y="' +
+        f(y(i) + 4) +
+        '" text-anchor="end">' +
+        fmt(i) +
+        suffix +
+        "</text>",
+    );
+  }
+  const labels = Math.max(
+    2,
+    Math.min(
+      count,
+      Math.floor((right - left) / (count * STEP >= 3600 ? 82 : 57)),
+      6,
+    ),
+  );
+  for (let j = 0; j <= labels; j++) {
+    const tick = Math.round((count * j) / labels);
+    svg.push(
+      '<text x="' +
+        (j === labels ? width - 3 : j === 0 ? left - 2 : f(x(tick))) +
+        '" y="' +
+        (height - 7) +
+        '" text-anchor="' +
+        (j === labels ? "end" : j === 0 ? "start" : "middle") +
+        '">' +
+        mmss(tick * STEP) +
+        "</text>",
+    );
+  }
+  let start = -1;
+  for (let i = 0; i <= count; i++) {
+    const issue =
+      i < count && (result.a.rows[i].missing || result.b.rows[i].missing);
+    if (issue && start < 0) start = i;
+    if (!issue && start >= 0) {
+      svg.push(
+        '<rect x="' +
+          f(x(start)) +
+          '" y="13" width="' +
+          Math.max(0.7, f(x(i) - x(start))) +
+          '" height="' +
+          (base - 13) +
+          '" fill="#fce3c9" opacity=".68"/>',
+      );
+      start = -1;
+    }
+  }
+  for (const index of [2, 0, 1]) {
+    const series = values[index];
+    if (!series) continue;
+    let path = "M" + f(x(0)) + " " + f(y(series[0]));
+    for (let i = 1; i < count; i++)
+      if (series[i] !== series[i - 1])
+        path += "H" + f(x(i)) + "V" + f(y(series[i]));
+    path += "H" + right;
+    svg.push(
+      '<path class="line ' +
+        ["a", "b", "traffic"][index] +
+        '" d="' +
+        path +
+        '"/>',
+    );
+  }
+  svg.push('<g id="cursor"></g></svg>');
+  $("chart").innerHTML = svg.join("");
+  $("instant").max = count - 1;
+  drawPoint(cursor);
+}
+function drawPoint(value) {
+  if (!result || !geometry) return;
+  cursor = Math.max(0, Math.min(current.demand.length - 1, value));
+  const { x, y, height } = geometry;
+  const tx = x(cursor + 0.5);
+  const time = mmss(cursor * STEP);
+  $("instant").value = cursor;
+  $("clock").textContent = time;
+  $("instant").setAttribute(
+    "aria-valuetext",
+    time + " · 수요 " + current.demand[cursor] + "m",
+  );
+  $("earlier").disabled = cursor === 0;
+  $("later").disabled = cursor === current.demand.length - 1;
+  const dots = ["a", "b"]
+    .map(
+      (key, i) =>
+        '<circle cx="' +
+        tx +
+        '" cy="' +
+        y(plotValue(key, cursor)) +
+        '" r="' +
+        (5.5 - i) +
+        '" fill="' +
+        (i ? "#5642c0" : "#1863aa") +
+        '" stroke="white" stroke-width="2"/>',
+    )
+    .join("");
+  $("cursor").innerHTML =
+    '<path class="cursor" d="M' + tx + " 10V" + (height - 31) + '"/>' + dots;
+  const cells = (desc, v) =>
+    "<div><small>" + desc + "</small><b>" + v + "</b></div>";
+  $("point").innerHTML =
+    '<div class="point-head"><b>' +
+    time +
+    " · 수요 " +
+    fmt(current.demand[cursor]) +
+    "m</b><span>다음 결정은 " +
+    mmss((cursor + 1) * STEP) +
+    "에 반영</span></div>" +
+    ["a", "b"]
+      .map((k) => {
+        const row = result[k].rows[cursor];
+        return (
+          '<div class="point-line ' +
+          k +
+          '"><span class="point-role"><b>' +
+          k.toUpperCase() +
+          "</b>" +
+          (k === "a" ? "기준" : "비교") +
+          "</span>" +
+          cells("준비 / 목표", row.ready + " / " + row.current) +
+          cells("처리 상한", fmt(row.capacity) + "m") +
+          cells("다음 목표", row.next + "개") +
+          '<span class="flag ' +
+          (row.missing ? "warn" : "") +
+          '">' +
+          row.reason +
+          (row.missing ? " · " + fmt(row.missing) + "m 부족" : "") +
+          "</span></div>"
+        );
+      })
+      .join("");
+}
+function renderTable() {
+  if (!result) return;
+  const selected = result.a.rows
+    .map((r, i) => ({ a: r, b: result.b.rows[i], index: i }))
+    .filter(
+      ({ a, b }) =>
+        !$("changes").checked ||
+        a.current !== a.next ||
+        b.current !== b.next ||
+        a.missing ||
+        b.missing,
+    );
+  const total = selected.length;
+  const start = tablePage * pointsPerPage;
+  const slice = selected.slice(start, start + pointsPerPage);
+  const cells = (r, k) =>
+    '<td class="' +
+    k +
+    '">' +
+    r.current +
+    " → " +
+    r.next +
+    '</td><td class="' +
+    (r.missing ? "warn" : "") +
+    '">' +
+    (r.missing ? fmt(r.missing) + "m" : "—") +
+    "</td>";
+  $("table").innerHTML =
+    "<table><thead><tr>" +
+    ["시점", "수요", "A 목표", "A 부족", "B 목표", "B 부족"]
+      .map((t) => '<th scope="col">' + t + "</th>")
+      .join("") +
+    "</tr></thead><tbody>" +
+    (slice
+      .map(
+        (r) =>
+          '<tr><td><button data-time="' +
+          r.index +
+          '">' +
+          mmss(r.a.second) +
+          "</button></td><td>" +
+          fmt(r.a.demand) +
+          "m</td>" +
+          cells(r.a, "a") +
+          cells(r.b, "b") +
+          "</tr>",
+      )
+      .join("") ||
+      '<tr><td class="blank" colspan="6">변경 또는 부족 시점이 없습니다.</td></tr>') +
+    "</tbody></table>";
+  $("table")
+    .querySelectorAll("button")
+    .forEach(
+      (el) =>
+        (el.onclick = () => {
+          drawPoint(Number(el.dataset.time));
+          $("instant").focus({ preventScroll: true });
+          $("chart").scrollIntoView({ block: "center" });
+        }),
+    );
+  $("pages").textContent =
+    (total ? fmt(start + 1) + "–" + fmt(start + slice.length) : "0") +
+    " / " +
+    fmt(total) +
+    "시점";
+  $("previous").disabled = tablePage === 0;
+  $("next").disabled = start + slice.length >= total;
+}
+function printSummary() {
+  $("print-summary").innerHTML =
+    "<h2>비교 조건</h2><p>" +
+    h(current.label) +
+    " · " +
+    (current.preset === "custom" ? "불러온 시계열" : "가상 수요") +
+    " · " +
+    seconds(current.demand.length * STEP) +
+    " · 15초 간격 · 준비 시간 " +
+    seconds(current.startup) +
+    "</p>" +
+    "<table><thead><tr><th>안</th>" +
+    Object.values(FIELDS)
+      .map(([title]) => "<th>" + title + "</th>")
+      .join("") +
+    "</tr></thead><tbody>" +
+    ["a", "b"]
+      .map(
+        (k) =>
+          "<tr><td>" +
+          k.toUpperCase() +
+          "</td>" +
+          Object.entries(FIELDS)
+            .map(
+              ([name, field]) => "<td>" + current[k][name] + field[4] + "</td>",
+            )
+            .join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table>" +
+    "<p>설정에 따른 CPU 요청량을 비교합니다. 준비된 복제본의 CPU 상한을 총 수요가 넘는 구간을 부족 시간으로 셉니다. 실제 부하나 비용을 보장하지 않는 단순화된 모델입니다.</p>";
+}
+function resolve(next, cursorAtPeak = false) {
+  current = scenario(next);
+  if (cursorAtPeak)
+    cursor = current.demand.indexOf(Math.max(...current.demand));
+  fill();
+  calculate();
+}
+function edit(next, message) {
+  const previous = current;
+  resolve(next);
+  undo = previous;
+  changed = true;
+  dialog.close();
+  toast(message);
+  $("undo").hidden = false;
+  if (mobile.matches) {
+    editor(false);
+    $("results").scrollIntoView({ block: "start" });
+  }
+}
+function findOption() {
+  if (!result) return;
+  const best = optimize(current);
+  const values = [
+    ...["min", "target", "window"].map((key) => [
+      FIELDS[key][0],
+      current.b[key] + FIELDS[key][4],
+      best.policy[key] + FIELDS[key][4],
+    ]),
+    [
+      "부족 시간",
+      seconds(result.b.summary.shortage),
+      seconds(best.summary.shortage),
+    ],
+    [
+      "요청 CPU",
+      fmt(requestMinutes(result.b.summary), 4) + " 코어·분",
+      fmt(requestMinutes(best.summary), 4) + " 코어·분",
+    ],
+    ["변경 횟수", result.b.summary.changes + "회", best.summary.changes + "회"],
+  ];
+  const identical = JSON.stringify(best.policy) === JSON.stringify(current.b);
+  modal(
+    "요청량 후보 비교",
+    '<div class="result-head ' +
+      (!best.fits ? "warn" : "") +
+      '"><h3>' +
+      (best.fits
+        ? identical
+          ? "현재 B가 우선 후보입니다."
+          : "조건을 만족한 최소 요청량 후보"
+        : "부족 시간 조건을 충족한 후보가 없습니다.") +
+      "</h3>" +
+      "<p>" +
+      best.tried +
+      "개 중 " +
+      best.eligible +
+      "개가 부족 시간 " +
+      seconds(current.budget) +
+      " 이하입니다. " +
+      (best.fits
+        ? "부족 시간이 같더라도 지연과 안정성은 달라질 수 있습니다."
+        : "부족 시간이 가장 짧은 후보를 먼저 보여 드립니다. 최대 복제본이나 CPU 상한도 확인하세요.") +
+      "</p></div>" +
+      '<div class="choice"><span>항목</span><span>현재 B → 후보</span></div>' +
+      values
+        .map(
+          ([name, v, next]) =>
+            '<div class="choice"><span>' +
+            name +
+            "</span><span>" +
+            v +
+            "</span><span>→</span><b>" +
+            next +
+            "</b></div>",
+        )
+        .join("") +
+      "<h3>고정한 항목</h3><p>상한과 요청 CPU, 최대 복제본, 한 번의 증감 제한은 유지합니다. 정해진 후보 집합과 입력 수요에 대한 비교입니다. 안정화가 짧으면 잦은 증감이 생길 수 있습니다.</p>" +
+      '<div class="buttons"><button id="keep">현재 유지</button>' +
+      (identical ? "" : '<button class="primary" id="use">B에 반영</button>') +
+      "</div>",
+  );
+  $("keep").onclick = () => dialog.close();
+  if ($("use"))
+    $("use").onclick = () =>
+      edit({ ...current, b: best.policy }, "후보 값을 B에 반영했습니다.");
+}
+function openDialog() {
+  modal(
+    "수요 또는 비교 파일 가져오기",
+    "<p>UTF-8 CSV 또는 이전에 저장한 비교 JSON을 선택하세요. 파일은 이 탭에서만 읽습니다. 최대 1 MiB입니다.</p>" +
+      '<label class="file-pick"><input type="file" id="file" aria-label="CSV 또는 JSON 선택" accept=".csv,.json,text/csv,application/json"></label>' +
+      "<h3>수요 CSV</h3><p>첫 열은 0초부터 15초 간격의 정수, 둘째 열은 모든 복제본에 걸친 총 CPU 수요(m)입니다. 시점은 4~5,760개까지 지원합니다.</p>" +
+      "<pre>second,demand_mcpu\n0,80\n15,125\n30,400\n45,215</pre>" +
+      "<p>관측된 CPU 사용량은 상한에 막힌 수요를 반영하지 못할 수 있습니다. 한 장비의 비율을 그대로 넣지 마세요.</p>" +
+      "<h3>비교 JSON</h3><p>두 정책, 가상 또는 입력 수요, 준비 시간과 허용 시간까지 바꿉니다. 적용 전에는 원래 화면을 유지합니다.</p>" +
+      '<div class="buttons"><button id="example">예시 CSV 받기</button><button id="load" class="primary">읽고 검토</button></div>',
+  );
+  $("example").onclick = () =>
+    download("demand-example.csv", demandCsv(example("lunch")), "text/csv");
+  $("load").onclick = async () => {
+    const file = $("file").files[0];
+    try {
+      ensure(file, "파일을 먼저 선택하세요.");
+      ensure(file.size <= MAX_BYTES, "1 MiB 이하 파일만 읽을 수 있습니다.");
+      ensure(
+        /\.(csv|json)$/i.test(file.name),
+        "CSV 또는 JSON 파일을 선택하세요.",
+      );
+      const content = new TextDecoder("utf-8", { fatal: true }).decode(
+        await file.arrayBuffer(),
+      );
+      if (!dialog.open || $("file")?.files[0] !== file) return;
+      const csv = /\.csv$/i.test(file.name);
+      const next = csv
+        ? scenario({
+            ...current,
+            preset: "custom",
+            label: "내 CSV",
+            demand: fromCsv(content),
+          })
+        : scenario(JSON.parse(content));
+      modal(
+        "가져올 내용 확인",
+        '<div class="result-head"><h3>' +
+          h(next.label) +
+          "</h3><p>" +
+          seconds(next.demand.length * STEP) +
+          " · " +
+          fmt(next.demand.length) +
+          "개 시점 · 최대 " +
+          fmt(Math.max(...next.demand)) +
+          "m</p></div><h3>변경 범위</h3><p>" +
+          (csv
+            ? "수요만 바꿉니다. 마지막으로 유효했던 A와 B 정책을 유지합니다."
+            : "수요와 설정을 모두 바꿉니다. A는 " +
+              next.a.min +
+              "~" +
+              next.a.max +
+              "개, B는 " +
+              next.b.min +
+              "~" +
+              next.b.max +
+              "개이며 준비 시간은 " +
+              seconds(next.startup) +
+              "입니다.") +
+          '</p><div class="buttons"><button id="cancel">취소</button><button id="confirm" class="primary">가져오기 확정</button></div>',
+      );
+      $("cancel").onclick = () => dialog.close();
+      $("confirm").onclick = () =>
+        edit(next, "가져온 내용으로 다시 계산했습니다.");
+    } catch (err) {
+      if (!$("file")) return;
+      $("issue").textContent =
+        err instanceof SyntaxError
+          ? "올바른 스케일노트 JSON인지 확인하세요."
+          : err instanceof TypeError
+            ? "UTF-8 인코딩을 확인하세요."
+            : err.message;
+      $("issue").focus();
+    }
+  };
+}
+function saveDialog() {
+  if (!result) return;
+  const items = [
+    [
+      "json",
+      "note",
+      "비교 파일 JSON",
+      "A와 B 설정, 원본 수요가 포함됩니다. 다시 열어 편집할 수 있습니다.",
+    ],
+    [
+      "csv",
+      "table",
+      "15초 단위 집계 CSV",
+      "모든 시점의 CPU 수요와 처리량, 제안한 복제본 수, 제한 사유를 저장합니다.",
+    ],
+    [
+      "yaml",
+      "code",
+      "비교안 B · Kubernetes YAML",
+      "예시 앱 Deployment, 내부 Service, HPA를 한 파일로 받습니다.",
+    ],
+    [
+      "print",
+      "print",
+      "보고서 인쇄",
+      "선택한 그래프와 두 정책의 요약을 인쇄하거나 PDF로 저장합니다.",
+    ],
+  ];
+  modal(
+    "결과 저장",
+    '<p>입력한 수요가 포함된 파일을 공유하기 전에 공개 범위를 확인하세요.</p><div class="block">' +
+      items
+        .map(
+          ([id, shape, label, desc]) =>
+            '<button class="file-option" id="out-' +
+            id +
+            '">' +
+            icon(shape) +
+            "<span>" +
+            label +
+            "<small>" +
+            desc +
+            "</small></span></button>",
+        )
+        .join("") +
+      '</div><p class="minor">YAML에는 실행 예시 이미지 <code>' +
+      APP_IMAGE +
+      "</code>를 사용합니다. 빌드한 이미지와 이름, 네임스페이스, 자원 한도를 검토하세요. 현재 화면은 적용 명령을 보내지 않습니다.</p>",
+  );
+  $("out-json").onclick = () => {
+    download(
+      "scale-note.json",
+      JSON.stringify(current, null, 2) + "\n",
+      "application/json",
+    );
+    changed = false;
+  };
+  $("out-csv").onclick = () =>
+    download("scale-timeline.csv", resultCsv(current), "text/csv");
+  $("out-yaml").onclick = () =>
+    download("scale-note-b.yaml", fullYaml(current.b), "application/yaml");
+  $("out-print").onclick = () => {
+    dialog.close();
+    requestAnimationFrame(() => window.print());
+  };
+}
+function explain() {
+  modal(
+    "어떻게 계산하나요?",
+    "<h3>15초마다 한 번씩</h3><p>최소 복제본이 준비된 상태로 시작합니다. 구간의 총 CPU 수요와 준비된 복제본의 CPU 상한 합계 중 작은 값을 처리량으로 봅니다. 초과한 CPU는 다음 구간으로 넘기지 않습니다.</p>" +
+      "<h3>복제본 수 결정</h3><p>권고 수는 처리량을 (복제본당 요청량 × 목표 비율)로 나눠 올림합니다. 목표 근처 ±10%에서는 유지합니다. 준비 중에는 확장 판단에 새 복제본의 사용량을 0으로 반영하고 축소를 미룹니다.</p>" +
+      "<p>한 번에 늘릴 수 있는 수는 확장 기준과 현재 복제본 수 중 큰 값입니다. 축소는 안정화 시간 동안의 최대 권고와 축소 한도로 제한합니다. 새 목표는 다음 15초 구간부터, 새 복제본은 그때부터 준비 시간이 지난 뒤 처리에 기여합니다.</p>" +
+      "<h3>비교 지표</h3><ul><li>부족 시간은 수요가 준비된 CPU 상한 합계를 초과한 초 수입니다.</li><li>요청 CPU 총량은 목표 복제본 수 × CPU 요청(m) × 15초를 기간 내 합산한 뒤 60,000으로 나눈 코어·분입니다.</li><li>최대 복제본은 기간 안에 실제로 계산한 목표의 최댓값이고 규모 변경에는 마지막 시점의 다음 결정도 들어갑니다.</li></ul>" +
+      "<h3>후보를 고르는 규칙</h3><p>B의 기존 값과 최소 수 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 80, 100 및 최대 수 안에서 가능한 값, 목표 40·50·55·60·65·70·75·80·85%, 안정화 0·60·120·300초를 조합합니다. 허용 시간을 넘지 않는 안 중 요청량, 부족 누적량, 변경 횟수 순으로 비교합니다. 모두 초과하면 부족 시간이 가장 짧은 안을 먼저 보여 줍니다.</p>" +
+      "<h3>해석 범위</h3><p>CPU 요청과 상한은 서로 다릅니다. 실측 메트릭 지연, 개별 Pod 편차, 스케줄링 실패, CPU 외 병목과 청구액은 계산하지 않습니다. 초기 A의 200m 상한은 원래 실습에 없던 가정입니다. 실제 운영 환경의 응답 시간이나 가용성을 보장하지 않습니다.</p>" +
+      '<p><a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noreferrer">Kubernetes 자동 확장 공식 문서 열기</a></p>',
+  );
+}
+$("toggleSettings").onclick = () => editor($("editor").hidden);
+mobile.addEventListener("change", () => editor(!mobile.matches || !result));
+$("fields").addEventListener("input", () => {
+  changed = true;
+  calculate();
+});
+$("trace").onchange = () => {
+  const preset = $("trace").value;
+  const src =
+    preset === "custom"
+      ? custom
+      : { label: PRESETS[preset], demand: example(preset) };
+  current = { ...current, preset, ...src };
+  cursor = current.demand.indexOf(Math.max(...current.demand));
+  changed = true;
+  calculate();
+};
+$("delay").onchange = $("budget").onchange = () => {
+  changed = true;
+  calculate();
+};
+$("instant").oninput = (e) => drawPoint(e.target.valueAsNumber);
+$("earlier").onclick = () => drawPoint(cursor - 1);
+$("later").onclick = () => drawPoint(cursor + 1);
+$("chart").addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse" || e.buttons === 1) pointFromEvent(e);
+});
+$("chart").onclick = pointFromEvent;
+function pointFromEvent(event) {
+  if (!geometry || !result) return;
+  const rect = $("chart").querySelector("svg").getBoundingClientRect();
+  const ratio =
+    (((event.clientX - rect.left) * geometry.width) / rect.width -
+      geometry.left) /
+    (geometry.right - geometry.left);
+  drawPoint(Math.floor(ratio * current.demand.length));
+}
+document.querySelectorAll("[data-mode]").forEach(
+  (btn) =>
+    (btn.onclick = () => {
+      mode = btn.dataset.mode;
+      document
+        .querySelectorAll("[data-mode]")
+        .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      chart();
+    }),
+);
+$("changes").onchange = () => {
+  tablePage = 0;
+  renderTable();
+};
+$("previous").onclick = () => {
+  tablePage--;
+  renderTable();
+};
+$("next").onclick = () => {
+  tablePage++;
+  renderTable();
+};
+$("open").onclick = openDialog;
+$("sample").onclick = () =>
+  download("scale-demand.csv", demandCsv(current.demand), "text/csv");
+$("export").onclick = saveDialog;
+$("find").onclick = findOption;
+$("explain").onclick = explain;
+$("close").onclick = () => dialog.close();
+$("copy").onclick = () =>
+  edit({ ...current, b: current.a }, "A 설정을 B로 복사했습니다.");
+$("swap").onclick = () =>
+  edit(
+    { ...current, b: current.a, a: current.b },
+    "두 정책을 서로 바꿨습니다.",
+  );
+$("reset").onclick = () => {
+  modal(
+    "정책 기본값 복원",
+    '<p>시나리오 수요를 유지하고 두 정책과 준비 시간, 허용 시간을 기본값으로 되돌립니다.</p><div class="buttons"><button id="cancel">취소</button><button id="restore" class="primary">기본값으로</button></div>',
+  );
+  $("cancel").onclick = () => dialog.close();
+  $("restore").onclick = () =>
+    edit(
+      { ...current, a: BASE, b: OPTION, startup: 30, budget: 30 },
+      "기본 정책과 시간으로 되돌렸습니다.",
+    );
+};
+$("undo").onclick = () => {
+  if (undo) {
+    resolve(undo);
+    undo = null;
+    $("undo").hidden = true;
+    changed = true;
+    toast("작업 전 설정으로 돌아갔습니다.");
+  }
+};
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(chart);
+});
+window.addEventListener("beforeprint", chart);
+window.addEventListener("afterprint", () => requestAnimationFrame(chart));
+window.addEventListener("beforeunload", (e) => {
+  if (changed && current.preset === "custom") {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+fieldHtml();
+fill();
+editor(!mobile.matches);
+calculate();
+</script>
+</body>
+</html>
